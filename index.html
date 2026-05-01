@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pelacakan Alumni OSINT - ALUTRACK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="min-h-screen flex flex-col">
+        <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+            <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 p-2 rounded-lg">
+                        <i class="fas fa-user-graduate text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800 leading-none">AlumniTracker</h1>
+                        <span class="text-xs text-slate-500 font-medium uppercase tracking-wider">OSINT Engine v2.0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-slate-600 hidden md:block">Selamat Datang, <strong>Admin</strong></span>
+                    <button onclick="jalankanPelacakan()" id="btn-track" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-5 rounded-full transition-all flex items-center gap-2 shadow-lg shadow-blue-200">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Muat Data JSON</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container mx-auto px-6 py-8 flex-grow max-w-[1400px]">
+            <!-- STATS SECTION -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="text-slate-500 text-xs font-bold uppercase mb-1">Total Target Alumni</div>
+                    <div id="stat-total" class="text-3xl font-bold">1001</div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-green-500">
+                    <div class="text-slate-500 text-xs font-bold uppercase mb-1 text-green-600">Teridentifikasi Valid</div>
+                    <div id="stat-teridentifikasi" class="text-3xl font-bold">0</div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-rose-500">
+                    <div class="text-slate-500 text-xs font-bold uppercase mb-1 text-rose-600">Belum Terdeteksi (Rejected)</div>
+                    <div id="stat-rejected" class="text-3xl font-bold">0</div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-yellow-500">
+                    <div class="text-slate-500 text-xs font-bold uppercase mb-1 text-yellow-600">Status Pekerjaan</div>
+                    <div id="stat-pekerjaan" class="text-xl font-bold mt-1 text-slate-700">Menunggu Data...</div>
+                </div>
+            </div>
+
+            <!-- TABLE SECTION -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-slate-800">Daftar Hasil Pelacakan Publik (8 Poin Rubrik)</h2>
+                    <div class="text-xs text-slate-400 italic">*Data disinkronisasi dari data_rubrik_final.json</div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase">
+                                <th class="py-4 px-6">Nama Alumni & Prodi</th>
+                                <th class="py-4 px-6">Jejak Karir & Instansi</th>
+                                <th class="py-4 px-6">Kontak Ditemukan</th>
+                                <th class="py-4 px-6">Verifikasi Sosmed</th>
+                                <th class="py-4 px-6">Status Validasi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-alumni">
+                            <tr>
+                                <td colspan="5" class="py-20 text-center">
+                                    <div class="flex flex-col items-center opacity-40">
+                                        <i class="fas fa-database text-4xl mb-3"></i>
+                                        <p class="text-sm">Klik 'Muat Data JSON' untuk menampilkan hasil OSINT.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t border-slate-200 py-6">
+            <div class="container mx-auto px-6 text-center text-slate-500 text-sm">
+                &copy; 2026 Alumni Tracking System. Project Daily 4 - Rekayasa Kebutuhan.
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        async function jalankanPelacakan() {
+            const btn = document.getElementById('btn-track');
+            const tbody = document.getElementById('tabel-alumni');
+            const statTeridentifikasi = document.getElementById('stat-teridentifikasi');
+            const statRejected = document.getElementById('stat-rejected');
+            const statPekerjaan = document.getElementById('stat-pekerjaan');
+            const statTotal = document.getElementById('stat-total');
+
+            const TOTAL_ALUMNI = 1001; // Sesuai permintaanmu
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> <span>Membaca File...</span>';
+            tbody.innerHTML = `<tr><td colspan="5" class="py-20 text-center text-blue-600"><i class="fas fa-satellite-dish animate-bounce text-4xl mb-4"></i><p class="font-semibold">Melakukan parsing data JSON lokal...</p></td></tr>`;
+
+            try {
+                const response = await fetch('data_rubrik_final.json');
+                const data = await response.json();
+
+                if (data.length > 0) {
+                    tbody.innerHTML = ''; 
+                    
+                    // Update Stats
+                    const validCount = data.length;
+                    const rejectedCount = TOTAL_ALUMNI - validCount;
+                    
+                    statTotal.innerText = TOTAL_ALUMNI;
+                    statTeridentifikasi.innerText = validCount;
+                    statRejected.innerText = rejectedCount;
+                    
+                    let pnsCount = data.filter(d => d.f7.includes('PNS')).length;
+                    let swastaCount = data.filter(d => d.f7.includes('Swasta')).length;
+                    statPekerjaan.innerHTML = `<span class="text-sm">PNS: ${pnsCount} | Swasta: ${swastaCount}</span>`;
+
+                    data.forEach((item) => {
+                        let colorStatus = 'bg-slate-100 text-slate-700'; 
+                        if (item.f7.includes('PNS')) {
+                            colorStatus = 'bg-indigo-100 text-indigo-700';
+                        } else if (item.f7.includes('Swasta')) {
+                            colorStatus = 'bg-emerald-100 text-emerald-700';
+                        }
+                        
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-blue-50/50 transition-colors border-b border-slate-100 last:border-0">
+                                <td class="py-4 px-6">
+                                    <div class="font-bold text-slate-800 text-sm">${item.n}</div>
+                                    <div class="text-xs text-slate-500 mt-1">${item.p}</div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="text-sm font-bold text-slate-700">${item.f6 !== '-' ? item.f6 : 'Posisi Tidak Spesifik'}</div>
+                                    <div class="text-xs text-blue-600 font-medium mt-1"><i class="fas fa-building mr-1"></i> ${item.f4 !== '-' ? item.f4 : 'Instansi Tidak Diketahui'}</div>
+                                    <div class="mt-2"><span class="px-2 py-1 rounded text-[10px] font-bold uppercase ${colorStatus}">${item.f7}</span></div>
+                                </td>
+                                <td class="py-4 px-6 text-xs text-slate-600">
+                                    <div class="mb-1"><i class="fas fa-envelope text-slate-400 w-4"></i> ${item.f2 !== '-' ? item.f2 : '<i>Nihil</i>'}</div>
+                                    <div><i class="fas fa-phone text-slate-400 w-4"></i> ${item.f3 !== '-' ? item.f3 : '<i>Nihil</i>'}</div>
+                                </td>
+                                <td class="py-4 px-6 text-xs">
+                                    <div class="flex flex-col gap-2">${item.f1}</div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="inline-flex items-center gap-1 bg-green-100 text-green-700 text-[10px] font-bold px-3 py-1.5 rounded-full uppercase">
+                                        <i class="fas fa-check-circle"></i> OSINT Valid
+                                    </span>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="5" class="py-20 text-center text-slate-500">JSON kosong. Jalankan Python Engine terlebih dahulu.</td></tr>`;
+                }
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-20 text-center text-red-500">Gagal memuat JSON. Pastikan Anda menjalankan file HTML ini melalui Live Server.</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i> <span>Muat Ulang Data</span>';
+            }
+        }
+    </script>
+</body>
+</html>
